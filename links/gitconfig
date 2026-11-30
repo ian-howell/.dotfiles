@@ -53,11 +53,6 @@
 [help]
 	# Allow git to fix my spelling.
         autocorrect = prompt
-[include]
-	path = ~/.dotfiles/local_gitconfig
-	path = ~/.dotfiles/links/delta/tokyonight_moon.gitconfig
-	path = ~/.local/state/dotfiles/theme/delta.gitconfig
-	path = ~/.config/work/.gitconfig
 [init]
 	defaultBranch = main
 [interactive]
@@ -108,7 +103,12 @@
 [user]
 	email = ian.howell0@gmail.com
 	name = Ian Howell
-
+# Included last so local and work settings override the ones above.
+[include]
+	path = ~/.dotfiles/local_gitconfig
+	path = ~/.dotfiles/links/delta/tokyonight_moon.gitconfig
+	path = ~/.local/state/dotfiles/theme/delta.gitconfig
+	path = ~/.config/work/.gitconfig
 
 # These are left at the bottom intentionally because they break syntax
 # highlighting for everything below them in vim and that annoys me.
