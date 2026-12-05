@@ -85,6 +85,8 @@ vim.opt.textwidth = 100
 vim.opt.laststatus = 3
 
 vim.opt.tabstop = 4
+-- 0 makes each indent level one tabstop wide
+vim.opt.shiftwidth = 0
 vim.opt.expandtab = true
 
 -- omg swap files are the worst
