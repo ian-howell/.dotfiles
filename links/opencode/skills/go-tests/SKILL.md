@@ -19,6 +19,8 @@ Repository style guides and Ian's explicit instructions override these rules.
   Cases whose assertions differ, such as error paths, go in separate subtests or tables
   instead of branching on a `wantErr` field.
 - Use `t.Context()`, not `context.Background()`.
+- Do not create `export_test.go` shims to expose unexported internals; test through the public
+  API, use an internal package test (`package foo`), or refactor the boundary.
 
 ## Assertions
 
