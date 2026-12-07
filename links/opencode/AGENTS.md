@@ -15,6 +15,8 @@
 - Docs and code comments describe what the code does now: no "does not" disclaimers,
   edge-case asides, references from code back to docs, or change history.
 - New GitHub repos Ian owns are private unless he says otherwise.
+- Draft external writes (PR comments, issue/work-item creation or edits, deleting cards or
+  resources) and wait for Ian's approval before executing them.
 
 ## Go Tests
 
