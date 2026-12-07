@@ -6,10 +6,13 @@ export GOBIN="$GOPATH/bin"
 export PATH=/usr/local/go/bin:$PATH
 export PATH=$GOBIN:$PATH
 
-# Start the ssh agent if it isn't already running
-if [ -z "$SSH_AUTH_SOCK" ]; then
-  eval $(ssh-agent)
-  # Add any keys
+# Share one ssh agent at a fixed socket so every login shell and tmux pane uses
+# the same agent. Start it only when nothing answers on the socket (exit code 2).
+export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/tmp}/ssh-agent.sock"
+ssh-add -l >/dev/null 2>&1
+if [ $? -eq 2 ]; then
+  rm -f "$SSH_AUTH_SOCK"
+  eval "$(ssh-agent -a "$SSH_AUTH_SOCK")" >/dev/null
   ssh-add
 fi
 

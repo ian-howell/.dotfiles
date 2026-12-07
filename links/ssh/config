@@ -6,7 +6,14 @@ Include ~/.ssh/config.local
 Include ~/.config/homelab-ssh-config
 Include ~/.config/work/ssh/config
 
+# Open a fresh connection for every git operation. A shared connection that
+# outlives a sleep or network change makes later pulls and pushes hang.
+Host github.com
+    ControlMaster no
+
 Host *
+    # Load a key into the agent the first time it is used, so it is unlocked once.
+    AddKeysToAgent yes
     ControlMaster auto
     ControlPath /run/user/%i/ssh-%n-%C
     ControlPersist 60m
