@@ -7,7 +7,7 @@
   "animations": true,
   "tabs": {
     "mode": "auto",
-    "scope": "global",
+    "scope": "cwd",
     "layout": "horizontal",
     "indicators": "status"
   },
