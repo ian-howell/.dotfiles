@@ -6,7 +6,7 @@ Checks: no page/console errors; every scene reachable by stepping forward; rapid
 clicking settles on the right scene; every playground control can be exercised; playground
 undo/redo/branching restores exact states; no horizontal
 overflow at common viewport sizes; reduced-motion navigation works. Screenshots land in --out
-(default /tmp/opencode/demo-verify) as scene-NN.png and playground.png. Look at them.
+(default /tmp/opencode/demo-verify) as scene-NN.jpg and playground.jpg. Look at them.
 
 Needs a Python with Playwright and Chromium. If `playwright` is a uv tool, its interpreter is
 "$(dirname "$(readlink -f "$(command -v playwright)")")/python".
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         idx = page.evaluate("demo.idx")
         if idx != i:
             problems.append(f"expected scene {i}, got {idx}")
-        page.screenshot(path=str(out / f"scene-{i:02d}.png"))
+        page.screenshot(path=str(out / f"scene-{i:02d}.jpg"), type="jpeg", quality=80)
 
     # Rapid clicking in both directions must settle cleanly.
     page.keyboard.press("Home")
@@ -73,7 +73,7 @@ with sync_playwright() as p:
                     b.click()
                     page.wait_for_timeout(700)
         page.wait_for_timeout(args.settle)
-        page.screenshot(path=str(out / "playground.png"))
+        page.screenshot(path=str(out / "playground.jpg"), type="jpeg", quality=80)
 
         # Undo / redo / branch: travelling must restore exact states and keep the timeline coherent.
         tl = page.evaluate("demo.timeline")
@@ -151,7 +151,7 @@ with sync_playwright() as p:
             footer = page.locator("footer").bounding_box()
             if stage["y"] + stage["height"] > footer["y"] + 1:
                 problems.append(f"stage overlaps the footer at {w}x{h}")
-            page.screenshot(path=str(out / f"playground-{w}.png"))
+            page.screenshot(path=str(out / f"playground-{w}.jpg"), type="jpeg", quality=80)
     if has_play:
         page.locator("#tape button").first.click()
         if page.evaluate("demo.timeline.pos") != 0:

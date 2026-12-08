@@ -84,7 +84,9 @@ motion vocabulary. Study `examples/circuit-breaker/` for a complete, working dem
    Run `scripts/verify.py <url> --out <dir>` with a Python that has Playwright
    (`"$(dirname "$(readlink -f "$(command -v playwright)")")/python"` when Playwright is a uv
    tool). It must PASS. Then **look at the screenshots** — overlap, clipping, unreadable code,
-   and dead space are only visible there. Add demo-specific assertions in a separate test file
+   and dead space are only visible there. Save any custom verification screenshots as JPEG
+   (`type="jpeg", quality=80`) to keep request payloads small when inspecting many states. Add
+   demo-specific assertions in a separate test file
    when behavior matters (e.g. "the reservation survives a crash").
 7. **Report** the URL, what is shown, what was verified, and anything simplified or undecided.
 
