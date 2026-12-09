@@ -4,11 +4,6 @@
   "autoupdate": true,
   "model": "github-copilot/gemini-4-neon",
   "plugin": [],
-  "providers": {
-    "github-copilot": {
-      "settings": { "headerTimeout": 30000 }
-    }
-  },
   "permission": {
     "bash": {
       "ssh": "ask",
