@@ -30,7 +30,7 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
 -- Focus UI
 -- ---------------------------------------------------------------------------
 -- Filetypes whose windows manage their own UI. The focus-UI autocmds leave
--- these alone so plugin-owned gutters and highlights are not clobbered.
+-- these alone so plugin-owned highlights and window options are not clobbered.
 local focus_ui_ignore = {
   ["codediff-explorer"] = true,
   fyler_finder = true,
@@ -47,7 +47,6 @@ vim.api.nvim_create_autocmd({ "BufLeave", "WinLeave", "FocusLost" }, {
     if vim.w.reading_focus or focus_ui_ignore[vim.bo.filetype] then
       return
     end
-    vim.opt_local.signcolumn = "no"
     vim.opt_local.cursorline = false
     vim.opt_local.cursorcolumn = false
     vim.opt_local.colorcolumn = ""
@@ -61,7 +60,6 @@ vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter", "FocusGained" }, {
     if vim.w.reading_focus or focus_ui_ignore[vim.bo.filetype] then
       return
     end
-    vim.opt_local.signcolumn = "yes"
     vim.opt_local.cursorline = true
     vim.opt_local.cursorcolumn = vim.g.cursorcolumn
     vim.opt_local.colorcolumn = tostring(vim.opt_local.textwidth:get())

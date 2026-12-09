@@ -146,8 +146,6 @@ fyler.setup({
 -- neither can turn it off; deferring past Finder:open is the earliest point the
 -- value sticks. Nothing renders there - git status is virtual text and the
 -- buffer places no signs - so it is pure wasted padding.
--- core/autocmds.lua must also ignore this filetype, or the focus-UI autocmd
--- switches it back on at the next WinEnter.
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "fyler_finder",
   desc = "Drop the unused signcolumn from the fyler window",

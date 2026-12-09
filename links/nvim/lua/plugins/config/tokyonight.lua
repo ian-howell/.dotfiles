@@ -16,6 +16,9 @@ tokyonight.setup({
       -- This way, it will only be visible on the current line (thanks to the cursorline setting).
       bg = highlights.Normal.bg,
     }
+    -- Clear SignColumn's explicit background so it inherits each window's
+    -- Normal/NormalNC background (matching ActiveWindow vs InactiveWindow).
+    highlights.SignColumn.bg = nil
   end,
 })
 
