@@ -17,6 +17,10 @@
 - New GitHub repos Ian owns are private unless he says otherwise.
 - Draft external writes (PR comments, issue/work-item creation or edits, deleting cards or
   resources) and wait for Ian's approval before executing them.
+- Never use OpenCode `automation` tools (cron jobs, timers, reminders, or scheduled
+  checks) — they burn tokens rapidly. Prefer a shell script with `sleep` (e.g., a
+  background `shell` command) for polling, waiting, or repeating checks unless there is a
+  compelling reason and Ian explicitly approves using `automation`.
 
 ## Go Tests
 
