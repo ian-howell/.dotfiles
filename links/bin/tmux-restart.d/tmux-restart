@@ -73,12 +73,13 @@ save() {
   mkdir -p "$dir"
   raw=$(tmux list-panes -a -F "$(fields '#{session_name}' '#{window_index}' '#{window_name}' \
     '#{window_layout}' '#{pane_id}' '#{pane_current_path}' '#{window_active}' '#{pane_active}' \
-    '#{pane_pid}' '#{pane_current_command}' '#{@opencode-session}' '#{@opencode-title}')")
+    '#{pane_pid}' '#{pane_current_command}' '#{@opencode-session}' '#{@opencode-title}' \
+    '#{automatic-rename}')")
   check_nvim_buffers <<<"$raw"
-  local s w name layout pane path wact pact pid cmd sid title
-  while IFS=$sep read -r s w name layout pane path wact pact pid cmd sid title; do
+  local s w name layout pane path wact pact pid cmd sid title autorename
+  while IFS=$sep read -r s w name layout pane path wact pact pid cmd sid title autorename; do
     fields "$s" "$w" "$name" "$layout" "$path" "$wact" "$pact" "$cmd" \
-      "$(relaunch_cmd "$pane" "$pid" "$cmd" "$path" "$sid" "$title" "$dir")"
+      "$(relaunch_cmd "$pane" "$pid" "$cmd" "$path" "$sid" "$title" "$dir")" "$autorename"
   done <<<"$raw" >"$dir/panes"
   report "$dir"
   echo "$dir"
@@ -167,8 +168,8 @@ restore() {
   [[ -r $snap ]] || { echo "no snapshot at $1" >&2; exit 1; }
   local -A made=() windows=() layouts=()
   local -a active_windows=() active_panes=() relaunch=()
-  local s w name layout path wact pact cmd rc id i
-  while IFS=$sep read -r s w name layout path wact pact cmd rc; do
+  local s w name layout path wact pact cmd rc autorename id i
+  while IFS=$sep read -r s w name layout path wact pact cmd rc autorename; do
     [[ -d $path ]] || path=$HOME
     if [[ -z ${made[$s]:-} ]]; then
       if tmux has-session -t "=$s" 2>/dev/null; then
@@ -176,13 +177,15 @@ restore() {
         made[$s]=skip
         continue
       fi
-      id=$(tmux new-session -dP -F '#{pane_id}' -s "$s" -n "$name" -c "$path")
+      id=$(tmux new-session -dP -F '#{pane_id}' -s "$s" -c "$path")
       tmux move-window -s "=$s:" -t "=$s:$w" 2>/dev/null || true
+      [[ $autorename == 1 ]] || tmux rename-window -t "=$s:$w" "$name"
       made[$s]=1 windows[$s:$w]=1
     elif [[ ${made[$s]} == skip ]]; then
       continue
     elif [[ -z ${windows[$s:$w]:-} ]]; then
-      id=$(tmux new-window -dP -F '#{pane_id}' -t "=$s:$w" -n "$name" -c "$path")
+      id=$(tmux new-window -dP -F '#{pane_id}' -t "=$s:$w" -c "$path")
+      [[ $autorename == 1 ]] || tmux rename-window -t "=$s:$w" "$name"
       windows[$s:$w]=1
     else
       id=$(tmux split-window -dP -F '#{pane_id}' -t "=$s:$w" -c "$path")
