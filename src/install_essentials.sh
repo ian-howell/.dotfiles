@@ -35,6 +35,7 @@ sudo apt-get install -y -q \
   shellcheck \
   bat \
   jq \
+  keychain \
   ripgrep \
   ;
 

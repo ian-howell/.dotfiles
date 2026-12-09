@@ -31,6 +31,8 @@ links:
     link: ~/.shellcheckrc
   - file: ~/.dotfiles/links/ssh/config
     link: ~/.ssh/config
+  - file: ~/.dotfiles/links/ssh/rc
+    link: ~/.ssh/rc
   - file: ~/.dotfiles/links/vscode-nvim
     link: ~/.config/vscode-nvim
   - file: ~/.dotfiles/links/opencode

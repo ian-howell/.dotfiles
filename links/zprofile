@@ -6,14 +6,9 @@ export GOBIN="$GOPATH/bin"
 export PATH=/usr/local/go/bin:$PATH
 export PATH=$GOBIN:$PATH
 
-# Share one ssh agent at a fixed socket so every login shell and tmux pane uses
-# the same agent. Start it only when nothing answers on the socket (exit code 2).
-export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/tmp}/ssh-agent.sock"
-ssh-add -l >/dev/null 2>&1
-if [ $? -eq 2 ]; then
-  rm -f "$SSH_AUTH_SOCK"
-  eval "$(ssh-agent -a "$SSH_AUTH_SOCK")" >/dev/null
-  ssh-add
+# Share one local ssh-agent across shells, or inherit a forwarded agent on SSH logins.
+if command -v keychain >/dev/null 2>&1; then
+  eval "$(keychain --eval --quiet --agents ssh --inherit any-once)"
 fi
 
 # Use nvim as the pager for man

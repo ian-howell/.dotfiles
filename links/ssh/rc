@@ -1,0 +1,16 @@
+#!/bin/sh
+
+# Keep a stable symlink to the forwarded ssh-agent socket so existing tmux
+# panes keep working across SSH reconnects.
+if [ -S "$SSH_AUTH_SOCK" ] && [ "$SSH_AUTH_SOCK" != "$HOME/.ssh/ssh_auth_sock" ]; then
+  ln -sfn "$SSH_AUTH_SOCK" "$HOME/.ssh/ssh_auth_sock"
+fi
+
+# Preserve X11 forwarding (sshd skips automatic xauth when ~/.ssh/rc exists).
+if read -r proto cookie && [ -n "$DISPLAY" ]; then
+  if [ "$(echo "$DISPLAY" | cut -c1-10)" = "localhost:" ]; then
+    echo add "unix:$(echo "$DISPLAY" | cut -c11-)" "$proto" "$cookie"
+  else
+    echo add "$DISPLAY" "$proto" "$cookie"
+  fi | xauth -q -
+fi
