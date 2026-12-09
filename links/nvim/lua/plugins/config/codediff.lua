@@ -255,10 +255,3 @@ vim.keymap.set("n", "<leader>gD", function()
   vim.notify("CodeDiff against " .. base)
   vim.cmd("CodeDiff " .. base .. "...HEAD")
 end, { desc = "Git diff against the branch HEAD is stacked on" })
-
-vim.api.nvim_create_autocmd("User", {
-  pattern = { "CodeDiffOpen", "CodeDiffFileSelect" },
-  callback = function(args)
-    require("review.ado_pr_comments").setup(args.data.tabpage)
-  end,
-})
