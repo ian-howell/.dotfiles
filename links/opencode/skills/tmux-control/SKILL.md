@@ -55,9 +55,10 @@ directly. For changing the tmux config itself, use `tmux-config`.
   `tp` tool: from the repo run `wt <branch> </dev/null` (creates or finds the worktree and its
   session `<repo>⋅󰘬⋅<branch>`), then `TMUX_PANE=$TMUX_PANE tp '<session>'` (read `$TMUX_PANE` in
   that same command; a pane ID from an earlier `tp` goes stale after the window moves and `tp` then
-  moves someone else's pane), which moves the whole window and switches the client. Confirm with
-  `tmux display-message -p -t <your pane> '#{session_name}'`. It does not mean `cd`, and don't
-  answer with a cd command.
+  moves someone else's pane), which moves the whole window and switches the client. If `wt` created
+  a new session, kill its leftover empty initial shell window (`tmux kill-window`) once everything
+  is moved in. Confirm with `tmux display-message -p -t <your pane> '#{session_name}'`. It does not
+  mean `cd`, and don't answer with a cd command.
 
 ## Rules
 
