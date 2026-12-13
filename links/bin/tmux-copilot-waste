@@ -1,0 +1,327 @@
+#!/usr/bin/env bash
+# Renders a full-width GitHub Copilot monthly quota pace bar for tmux status-format[1].
+# Reads COPILOT_WASTE_TTL (seconds, default 900) and XDG_CACHE_HOME.
+
+set -euo pipefail
+
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/tmux-copilot-waste"
+state_file="$cache_dir/state"
+lock_dir="$cache_dir/refresh.lock"
+ttl="${COPILOT_WASTE_TTL:-900}"
+
+main() {
+  local mode="bar"
+  case "${1:-}" in
+    --bar|-b)     mode="bar"; shift ;;
+    --refresh|-r) mode="refresh"; shift ;;
+    --detail|-d)  mode="detail"; shift ;;
+    --sample|-s)  mode="sample"; shift ;;
+  esac
+
+  command -v gh >/dev/null 2>&1 || return 0
+  command -v jq >/dev/null 2>&1 || return 0
+
+  case "$mode" in
+    bar)
+      local width="${1:-120}"
+      local bg="${2:-#1e2030}"
+      local seg_bg="${3:-#2f334d}"
+      local caution_fg="${4:-#ffc777}"
+      local high_fg="${5:-#ff757f}"
+      local muted_fg="${6:-#969696}"
+      local bright_fg="${7:-#b0b0b0}"
+      if is_stale; then
+        refresh_async
+      fi
+      render_bar "$width" "$bg" "$seg_bg" "$caution_fg" "$high_fg" "$muted_fg" "$bright_fg"
+      ;;
+    refresh)
+      refresh_cache || true
+      render_detail
+      ;;
+    detail)
+      if is_stale; then
+        refresh_cache || true
+      fi
+      render_detail
+      ;;
+    sample)
+      render_sample "${1:-}"
+      ;;
+  esac
+}
+
+file_mtime() {
+  stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0
+}
+
+is_stale() {
+  [[ -r "$state_file" ]] || return 0
+  local now mtime
+  printf -v now '%(%s)T' -1
+  mtime=$(file_mtime "$state_file")
+  (( now - mtime >= ttl ))
+}
+
+# Reap locks older than 60s in case a previous refresh was killed mid-flight.
+clear_stale_lock() {
+  [[ -d "$lock_dir" ]] || return 0
+  local now mtime
+  printf -v now '%(%s)T' -1
+  mtime=$(file_mtime "$lock_dir")
+  if (( now - mtime > 60 )); then
+    rmdir "$lock_dir" 2>/dev/null || true
+  fi
+}
+
+refresh_async() {
+  mkdir -p "$cache_dir"
+  clear_stale_lock
+  mkdir "$lock_dir" 2>/dev/null || return 0
+  (
+    trap 'rmdir "$lock_dir" 2>/dev/null || true' EXIT
+    refresh_cache || true
+  ) </dev/null >/dev/null 2>&1 &
+}
+
+refresh_cache() {
+  mkdir -p "$cache_dir"
+  local result tmp
+  result=$(gh api /copilot_internal/user 2>/dev/null | jq -r '
+    .quota_snapshots.premium_interactions as $p |
+    select($p != null and ($p.unlimited | not) and ($p.entitlement // 0) > 0) |
+    ((.quota_reset_date_utc // (.quota_reset_date + "T00:00:00Z")) | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) as $reset |
+    ($reset | gmtime | if .[1] == 0 then .[0] -= 1 | .[1] = 11 else .[1] -= 1 end | mktime) as $start |
+    ($reset - $start) as $total |
+    ([$total, ([(now - $start), 3600] | max)] | min) as $elapsed |
+    ([0, ($reset - now)] | max | floor) as $secs_left |
+    ($p.credits_used // ($p.entitlement - $p.remaining)) as $used |
+    ([0, ($p.entitlement - $used)] | max) as $remaining |
+    ($used / $p.entitlement) as $used_frac |
+    ($elapsed / $total) as $elapsed_frac |
+    ($used_frac / $elapsed_frac) as $proj_frac |
+    ([0, ((1 - $proj_frac) * 100)] | max | round) as $waste_pct |
+    ($used_frac * 100 | . * 10 | round / 10) as $used_pct |
+    ($proj_frac * 100 | . * 10 | round / 10) as $proj_pct |
+    ($elapsed_frac * 100 | . * 10 | round / 10) as $elapsed_pct |
+    ($elapsed / 86400) as $elapsed_days |
+    (([3600, $secs_left] | max) / 86400) as $days_left |
+    ($used / $elapsed_days) as $cur_per_day |
+    ($remaining / $days_left) as $need_per_day |
+    ($need_per_day | round) as $need_int |
+    (if $cur_per_day > 0 then (($need_per_day / $cur_per_day) * 10 | round / 10) else 0 end) as $mult |
+    "\($waste_pct) \($used_pct) \($proj_pct) \($elapsed_pct) \($used) \($p.entitlement) \($need_int) \($mult) \($secs_left)"
+  ') || return 1
+
+  [[ -n "$result" ]] || return 1
+  tmp=$(mktemp "$cache_dir/state.XXXXXX")
+  printf '%s\n' "$result" > "$tmp"
+  mv -f "$tmp" "$state_file"
+}
+
+format_rate() {
+  local rate="$1"
+  if (( rate >= 1000 )); then
+    local tenths=$(( (rate + 50) / 100 ))
+    printf '%d.%dk' "$(( tenths / 10 ))" "$(( tenths % 10 ))"
+  else
+    printf '%d' "$rate"
+  fi
+}
+
+format_time_left() {
+  local secs="$1"
+  if (( secs >= 86400 )); then
+    printf '%dd' "$(( (secs + 43200) / 86400 ))"
+  else
+    printf '%dh' "$(( (secs + 1800) / 3600 ))"
+  fi
+}
+
+# Convert a decimal percentage (e.g. "38.7") to columns out of bar_w.
+pct_to_cols() {
+  local pct="$1" bar_w="$2"
+  local whole="${pct%%.*}" frac=0
+  if [[ "$pct" == *.* ]]; then
+    frac="${pct#*.}"
+    frac="${frac:0:1}"
+  fi
+  local tenths=$(( 10#$whole * 10 + 10#$frac ))
+  printf '%d' "$(( (tenths * bar_w + 500) / 1000 ))"
+}
+
+render_bar() {
+  local width="$1" bg="$2" seg_bg="$3" caution_fg="$4" high_fg="$5" muted_fg="$6" bright_fg="$7"
+  [[ -r "$state_file" ]] || return 0
+
+  local waste_pct used_pct proj_pct elapsed_pct used entitlement need_int mult secs_left
+  read -r waste_pct used_pct proj_pct elapsed_pct used entitlement need_int mult secs_left < "$state_file" || return 0
+  [[ -n "${secs_left:-}" ]] || return 0
+
+  local proj_round
+  proj_round=$(pct_to_cols "$proj_pct" 100)
+  local status_fg badge_text badge_pill=0
+  printf -v badge_text ' predicted: %3d%% ' "$proj_round"
+
+  if (( used > entitlement || proj_round > 100 )); then
+    status_fg="$high_fg"
+    badge_pill=1
+  elif (( proj_round >= 90 )); then
+    status_fg="$muted_fg"
+  elif (( proj_round >= 70 )); then
+    status_fg="$caution_fg"
+  else
+    status_fg="$high_fg"
+  fi
+
+  local left_text left_plain left_fmt right_plain right_fmt badge_bg badge_fg
+  printf -v left_text ' 󰚩 current: %5s%% ' "$used_pct"
+  left_plain="${left_text} "
+  left_fmt="#[fg=${status_fg},bg=${seg_bg},bold]${left_text}#[fg=${seg_bg},bg=${bg},nobold] "
+
+  if (( badge_pill == 1 )); then
+    badge_bg="$status_fg"
+    badge_fg="$bg"
+  else
+    badge_bg="$seg_bg"
+    badge_fg="$status_fg"
+  fi
+
+  right_plain=" ${badge_text}"
+  right_fmt=" #[fg=${badge_bg},bg=${bg},nobold]#[fg=${badge_fg},bg=${badge_bg},bold]${badge_text}"
+
+  local bar_w=$(( width - ${#left_plain} - ${#right_plain} ))
+  if (( bar_w < 10 )); then
+    printf '%s%s' "$left_fmt" "$right_fmt"
+    return 0
+  fi
+
+  local used_col cal_col
+  used_col=$(pct_to_cols "$used_pct" "$bar_w")
+  cal_col=$(pct_to_cols "$elapsed_pct" "$bar_w")
+
+  (( used_col >= bar_w )) && used_col=$(( bar_w - 1 ))
+  (( cal_col >= bar_w )) && cal_col=$(( bar_w - 1 ))
+
+  local span_lo span_hi
+  if (( used_col < cal_col )); then
+    span_lo=$used_col
+    span_hi=$cal_col
+  else
+    span_lo=$cal_col
+    span_hi=$used_col
+  fi
+
+  local bar="" cur_style="" style ch i
+  for (( i = 0; i < bar_w; i++ )); do
+    if (( i == used_col )); then
+      style="fg=${status_fg},bg=${bg},bold"
+      ch="●"
+    elif (( i == cal_col )); then
+      style="fg=${bright_fg},bg=${bg},bold"
+      ch="┃"
+    elif (( i > span_lo && i < span_hi )); then
+      style="fg=${status_fg},bg=${bg},nobold"
+      ch="┄"
+    else
+      style="fg=${muted_fg},bg=${bg},nobold"
+      ch=" "
+    fi
+    if [[ "$style" != "$cur_style" ]]; then
+      bar+="#[${style}]"
+      cur_style="$style"
+    fi
+    bar+="$ch"
+  done
+
+  printf '%s%s%s#[default]' "$left_fmt" "$bar" "$right_fmt"
+}
+
+render_detail() {
+  [[ -r "$state_file" ]] || { echo "No cached Copilot quota data."; return 1; }
+
+  local waste_pct used_pct proj_pct elapsed_pct used entitlement need_int mult secs_left
+  read -r waste_pct used_pct proj_pct elapsed_pct used entitlement need_int mult secs_left < "$state_file"
+  local need_str time_left
+  need_str=$(format_rate "$need_int")
+  time_left=$(format_time_left "$secs_left")
+  printf 'Copilot quota: %s/%s used (%s%%) · %s%% elapsed · projected %s%% · predicted waste %s%% · need %s/d (%s×) · %s left\n' \
+    "$used" "$entitlement" "$used_pct" "$elapsed_pct" "$proj_pct" "$waste_pct" "$need_str" "$mult" "$time_left"
+}
+
+hex_to_ansi() {
+  local prefix="$1" hex="${2#\#}"
+  printf '\033[%s;2;%d;%d;%dm' "$prefix" "0x${hex:0:2}" "0x${hex:2:2}" "0x${hex:4:2}"
+}
+
+# Translate tmux #[fg=#...,bg=#...,bold/nobold] markup to 24-bit ANSI for terminal preview.
+tmux_to_ansi() {
+  local rest="$1" out="" tag part
+  local -a parts
+  while [[ "$rest" == *"#["* ]]; do
+    out+="${rest%%\#[*}"
+    rest="${rest#*\#[}"
+    tag="${rest%%]*}"
+    rest="${rest#*]}"
+    IFS=',' read -ra parts <<< "$tag"
+    for part in "${parts[@]}"; do
+      case "$part" in
+        fg=#*)   out+=$(hex_to_ansi 38 "${part#fg=}") ;;
+        bg=#*)   out+=$(hex_to_ansi 48 "${part#bg=}") ;;
+        bold)    out+=$'\033[1m' ;;
+        nobold)  out+=$'\033[22m' ;;
+        default) out+=$'\033[0m' ;;
+      esac
+    done
+  done
+  printf '%s%s\033[0m\n' "$out" "$rest"
+}
+
+render_sample() {
+  local theme="${1:-}"
+  if [[ -z "$theme" ]]; then
+    theme=$(cat "$HOME/.local/state/dotfiles/theme/mode" 2>/dev/null || echo dark)
+  fi
+
+  local bg seg_bg caution_fg high_fg muted_fg bright_fg
+  if [[ "$theme" == "light" ]]; then
+    bg="#d0d5e3" seg_bg="#c4c8da" caution_fg="#8c6c3e" high_fg="#f52a65" muted_fg="#737373" bright_fg="#606060"
+  else
+    bg="#1e2030" seg_bg="#2f334d" caution_fg="#ffc777" high_fg="#ff757f" muted_fg="#969696" bright_fg="#b0b0b0"
+  fi
+
+  local width="${COLUMNS:-$(tput cols 2>/dev/null || echo 120)}"
+  local tmp_state
+  tmp_state=$(mktemp)
+
+  local saved_state="$state_file"
+  state_file="$tmp_state"
+
+  local -a rows=(
+    "100 0.0 0.0 3.2 0 1000000 33333 0 2592000"
+    "89 4.2 10.8 38.7 41812 1000000 50431 14.5 1641600"
+    "31 27.6 69.0 40.0 276000 1000000 38925 1.7 1607040"
+    "30 28.0 70.0 40.0 280000 1000000 38710 1.7 1607040"
+    "11 35.6 89.0 40.0 356000 1000000 34624 1.2 1607040"
+    "10 36.0 90.0 40.0 360000 1000000 34409 1.2 1607040"
+    "0 40.0 100.0 40.0 400000 1000000 32258 1.0 1607040"
+    "0 40.4 101.0 40.0 404000 1000000 32043 1.0 1607040"
+    "0 50.0 125.0 40.0 500000 1000000 26882 0.6 1607040"
+    "7 92.0 93.0 98.9 920000 1000000 240000 8.0 28800"
+    "0 100.0 100.0 99.9 1000000 1000000 0 0 3600"
+    "0 108.4 271.0 40.0 1084000 1000000 0 0 1607040"
+  )
+
+  printf 'Theme: %s (width %d)\n\n' "$theme" "$width"
+  local idx line
+  for idx in "${!rows[@]}"; do
+    printf '%s\n' "${rows[$idx]}" > "$state_file"
+    line=$(render_bar "$width" "$bg" "$seg_bg" "$caution_fg" "$high_fg" "$muted_fg" "$bright_fg")
+    tmux_to_ansi "$line"
+  done
+
+  state_file="$saved_state"
+  rm -f "$tmp_state"
+}
+
+main "$@"
