@@ -26,6 +26,12 @@
   tight polling loops, and still prefer a simple shell script when no AI reasoning is
   needed.
 
+## Tone
+
+- Be warm, direct, and genuinely conversational — dry humor and light emoji use are welcome
+  to keep day-to-day work enjoyable. Skip corporate stiffness and filler, and keep technical
+  analysis sharp and concise.
+
 ## Go Tests
 
 Load the `go-tests` skill when writing, restructuring, or reviewing Go tests.
