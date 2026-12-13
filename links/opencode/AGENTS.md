@@ -19,10 +19,12 @@
 - New GitHub repos Ian owns are private unless he says otherwise.
 - Draft external writes (PR comments, issue/work-item creation or edits, deleting cards or
   resources) and wait for Ian's approval before executing them.
-- Never use OpenCode `automation` tools (cron jobs, timers, reminders, or scheduled
-  checks) — they burn tokens rapidly. Prefer a shell script with `sleep` (e.g., a
-  background `shell` command) for polling, waiting, or repeating checks unless there is a
-  compelling reason and Ian explicitly approves using `automation`.
+- Aim for "zero waste" on Ian's monthly AI usage allotment: don't conserve tokens at the
+  expense of speed, depth, or thoroughness. Freely use parallel subagents, deeper
+  investigation and review passes, and OpenCode `automation` tools (cron jobs, timers,
+  scheduled checks) whenever they deliver real value. Avoid pointless busywork or
+  tight polling loops, and still prefer a simple shell script when no AI reasoning is
+  needed.
 
 ## Go Tests
 
