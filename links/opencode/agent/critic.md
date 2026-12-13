@@ -47,6 +47,10 @@ Load the `go-tests` skill when reviewing Go code.
   extra flags/env vars, or `reflect.DeepEqual` where direct comparison works.
 - **No speculative defensive code or premature optimization.** Only optimize if it *simplifies* the
   code.
+- **No silent `nil` fallbacks for injected dependencies.** Accepting `nil` for a required dependency
+  (meter, logger, client, etc.) and silently substituting a noop/default is a smell that masks
+  wiring bugs; callers and tests should pass an explicit implementation (or explicit noop), not
+  `nil`.
 - **Clean, flat boundaries.** Don't leak component-specific logic into generic reconcilers; flatten
   trivial 2-part helper splits; return rich values instead of `(bool, ...)` flags.
 
