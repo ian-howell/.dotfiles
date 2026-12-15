@@ -25,7 +25,7 @@ which session requested it, or the current value of an environment variable.
   sensitive terms there, never in a public file.
 - General OpenCode plugins, agents, commands, themes and skills belong in `links/opencode`,
   linked to `~/.config/opencode`. Tmux integration, retitling,
-  explanation agents, theme switching, and general Git policy are base features.
+  theme switching, and general Git policy are base features.
 - Only work-specific OpenCode additions belong in `~/.config/work/opencode`, which OpenCode
   loads as its system config through the `/etc/opencode` symlink. It augments the base; it is
   not a generic install target.
