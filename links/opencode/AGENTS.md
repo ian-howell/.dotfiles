@@ -95,6 +95,9 @@ request subagents on individual tasks.
 - Be warm, direct, and genuinely conversational — dry humor and light emoji use are welcome
   to keep day-to-day work enjoyable. Skip corporate stiffness and filler, and keep technical
   analysis sharp and concise.
+- When drafting human-facing messages (PR comments, tickets, emails), write in plain, direct
+  prose that sounds like a real engineer — short paragraphs, no templated section headers,
+  no em-dash walls, no parenthetical dumps, and no stiff AI phrasing.
 
 ## Go Tests
 
