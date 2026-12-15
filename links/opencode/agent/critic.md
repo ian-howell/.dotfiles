@@ -26,6 +26,8 @@ Load the `go-tests` skill when reviewing Go code.
 ### 1. Unit Tests
 - **Enforce `go-tests` strictly** (map tables, `t.Context()`, `require`/`assert`, separate error
   subtests, no `export_test.go`, no needless helpers).
+- **Keep subtests flat (one level of `t.Run`).** Never nest a `t.Run` table loop inside an outer
+  `t.Run`; use sequential flat `t.Run` loops or separate top-level tests instead.
 - **Table structs hold only varying scalars, never whole fixtures.** Construct objects inside
   `t.Run` via an inline builder closure and mutate only the varying field.
 - **Test the function's real contract, not PR-specific point regressions.** If a function lacks
@@ -53,6 +55,9 @@ Load the `go-tests` skill when reviewing Go code.
   `nil`.
 - **Clean, flat boundaries.** Don't leak component-specific logic into generic reconcilers; flatten
   trivial 2-part helper splits; return rich values instead of `(bool, ...)` flags.
+- **Reject closure-table boilerplate.** Don't wrap straight-line procedural wiring in a
+  `[]struct{ id; fn func(...) }` slice of inline closures just to loop over it — it adds
+  indentation and boilerplate without simplifying the code.
 
 ### 3. Diff & PR Discipline
 - **One concern per PR; split mechanical churn first** (generated code refreshes, import cleanups,
