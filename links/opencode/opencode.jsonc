@@ -3,6 +3,14 @@
   "autoshare": false,
   "autoupdate": true,
   "model": "github-copilot/gpt-6.3-astra",
+  "agents": {
+    "build": { "model": "github-copilot/gpt-6.3-astra#high" },
+    "explore": { "model": "github-copilot/gpt-6.3-astra#low" },
+    "general": { "model": "github-copilot/gpt-6.3-astra#medium" },
+    "critic": { "model": "github-copilot/gpt-6.3-astra#high" },
+    "devils-advocate": { "model": "github-copilot/gpt-6.3-astra#xhigh" },
+    "deep": { "model": "github-copilot/gpt-6.3-astra#xhigh" }
+  },
   "plugin": [],
   "permission": {
     "bash": {

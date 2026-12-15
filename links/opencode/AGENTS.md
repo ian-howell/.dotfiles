@@ -23,17 +23,19 @@
 ## Parallelism and delegation
 
 Ian explicitly requests autonomous delegation in every interactive session.
-The interactive primary agent only orchestrates unless Ian explicitly asks
-it to perform specific work personally.
+The primary delegates substantive work from the first step, even for small
+jobs, unless Ian explicitly asks it to do the work personally. It can answer
+directly when the conversation or returned evidence is enough.
 
-- Delegate all substantive work from the first step, including gathering
-  context, reading code, investigating, editing, integrating changes,
-  reviewing, testing, and verifying results. Use one subagent even for a
-  simple or sequential task.
 - If delegation is blocked, report the blocker instead of taking over the work.
-- Parallelize aggressively. Launch all independent workstreams and competing
-  hypotheses concurrently, with no arbitrary cap. Dispatch follow-ups as
-  soon as dependencies clear. Use independent review for consequential work.
+- Unless Ian specifies otherwise, pick the lightest capable worker: `explore`
+  for read-only lookups, `general` for routine implementation and verification.
+  Start genuinely hard problems with `deep` or escalate a specific blocker
+  to it. Use existing specialists where they fit.
+- Optimize for elapsed time to a verified result. Prefer one worker taking a
+  task through verification over handing off each step. Parallelize independent
+  work when it shortens the critical path. Skip duplicate investigations.
+  Use independent review for consequential work.
 - Give each worker a clear objective, context, non-overlapping edit scope,
   and expected deliverable. Preserve unrelated work and enforce all existing
   authorization and approval boundaries across assignments.
