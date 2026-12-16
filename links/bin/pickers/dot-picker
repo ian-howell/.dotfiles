@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Open $HOME/.dotfiles or the optional tmux @dot-extra-config in OpenCode.
+set -euo pipefail
+script_dir=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+source "$script_dir/lib/picker.sh"
+source "$script_dir/lib/sessions.sh"
+
+main() {
+  picker_init
+  # Include the tmux border around 32 × 4 cells of content.
+  PICKER_WIDTH=34 PICKER_HEIGHT=6 picker_float "$@"
+  local extra choice rows=(dotfiles)
+  extra=$(tmux show -gqv @dot-extra-config)
+  [[ ! -d "$extra" ]] || rows+=("${extra##*/} config")
+  choice=$(printf '%s\n' "${rows[@]}" | picker_search --no-sort)
+  case "$choice" in
+    '') return 0 ;;
+    dotfiles) open_config dotfiles "$HOME/.dotfiles" ;;
+    *) open_config "${extra##*/}" "$extra" ;;
+  esac
+}
+
+open_config() {
+  local name=$1 dir id panes pane path
+  dir=$(readlink -f -- "$2")
+  sessions_load
+  session_name "$name"
+  if ! session_find "directory:$dir:name:$name" "$REPLY" "$dir"; then
+    exec "$script_dir/tmux-switch" "$name" --dir "$dir" -- opencode
+  fi
+
+  id=$REPLY
+  panes=$(tmux list-panes -s -t "$id" -f '#{&&:#{==:#{pane_current_command},opencode},#{==:#{pane_dead},0}}' \
+    -F '#{pane_id} #{pane_current_path}')
+  while read -r pane path; do
+    if [[ "$path" == "$dir" ]]; then
+      tmux select-window -t "$pane" \; select-pane -t "$pane"
+      session_switch "$id"
+      return
+    fi
+  done <<<"$panes"
+  tmux new-window -t "$id:" -c "$dir" opencode
+  session_switch "$id"
+}
+
+main "$@"

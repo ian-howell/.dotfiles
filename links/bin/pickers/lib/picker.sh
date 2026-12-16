@@ -32,7 +32,8 @@ picker_float() {
   if [[ -n "${TMUX:-}" && -z "${PICKER_FLOATING:-}" ]]; then
     local command
     printf -v command '%q ' "$(readlink -f -- "$0")" "$@"
-    tmux new-pane -t "$PICKER_SOURCE_PANE" -x 75% -y 30% -X 0 -Y 0 -c "$PWD" \
+    tmux new-pane -t "$PICKER_SOURCE_PANE" -x "${PICKER_WIDTH:-75%}" -y "${PICKER_HEIGHT:-30%}" \
+      -X 0 -Y 0 -c "$PWD" \
       -e PICKER_FLOATING=1 -e "PICKER_SOURCE_PANE=$PICKER_SOURCE_PANE" \
       -e "PICKER_SOURCE_SESSION=$PICKER_SOURCE_SESSION" "$command" \; move-pane -P centre
     exit 0
