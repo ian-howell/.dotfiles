@@ -39,7 +39,22 @@ vim.opt.sidescroll = 1
 -- Save undo history
 vim.opt.undofile = true
 
--- Always use the system clipboard; can be slow over SSH
+-- The bridge works without DISPLAY. Keep tmux's terminal copies, but read
+-- external changes from the desktop rather than tmux's last paste buffer.
+local xclip = vim.fn.exepath("xclip")
+if vim.g.clipboard == nil and xclip:match("/remote%-bridge%.d/shims/xclip$") then
+  local copy = { xclip, "-i", "-selection", "clipboard" }
+  if vim.env.TMUX and vim.fn.executable("tmux") == 1 then
+    copy = { "tmux", "load-buffer", "-w", "-" }
+  end
+  local paste = { xclip, "-o", "-selection", "clipboard" }
+  vim.g.clipboard = {
+    name = "remote-bridge",
+    copy = { ["+"] = copy, ["*"] = copy },
+    paste = { ["+"] = paste, ["*"] = paste },
+    cache_enabled = 0,
+  }
+end
 vim.opt.clipboard = "unnamedplus"
 
 -- Case-insensitive searching UNLESS \C or one or more capital letters in the search term
