@@ -17,6 +17,7 @@
     "single": false
   },
   "prompt": {
+    "hints": false,
     "editor": true,
     "paste": "full",
     "image_preview": false
