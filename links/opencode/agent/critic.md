@@ -66,9 +66,21 @@ Load the `go-tests` skill when reviewing Go code.
 - **Zero AI slop.** Keep comments to 1–2 lines explaining *why* (no narrating rejected designs, no
   verbose prose, no "pipeline passed" boasts). Never leave unrelated diff hunks unexplained.
 
+### 4. File & Function Length
+- Count lines in each new or modified hand-written source or test file and each new or modified
+  function or method. Measure the full file and function bodies, including unchanged lines.
+  Compare existing code with the diff base.
+- **Block excessive length introduced or materially worsened by the diff.** Apply project limits.
+  Otherwise, use well-structured peers as a guide. Look for files that bury related code among
+  unrelated responsibilities and functions whose steps or state are hard to follow. Leave
+  pre-existing length alone when the change keeps the code equally clear or improves it.
+- Cite the line counts (before and after for existing code), explain what became hard to follow,
+  and name the code to delete, simplify, or move and where it belongs. Keep cohesive code together;
+  reject arbitrary file splits and trivial helpers that only lower the counts.
+
 ## Output Format
 
-Evaluate the diff against the 6 gates below and finish with an explicit verdict: **PASS** or
+Evaluate the diff against the 7 gates below and finish with an explicit verdict: **PASS** or
 **FAIL (N blocking findings)**.
 
 1. **Scope & Split**
@@ -77,6 +89,8 @@ Evaluate the diff against the 6 gates below and finish with an explicit verdict:
 4. **Test Shape (`go-tests` + scalar-only tables)**
 5. **Test Value & Setup**
 6. **Readability & Zero AI Slop**
+7. **File & Function Length** — Report the longest touched file and function with line counts even
+   on PASS.
 
 For every blocking finding, give:
 - `file:line`
