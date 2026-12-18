@@ -22,7 +22,7 @@
       "src": "https://github.com/folke/flash.nvim"
     },
     "fyler": {
-      "rev": "bc1f8e420f566dd3b3db1f0aff2e6932947bdd71",
+      "rev": "87f817cba80970bea5f75c6af119b8ecd748d4f2",
       "src": "https://github.com/FylerOrg/fyler.nvim"
     },
     "gitsigns": {

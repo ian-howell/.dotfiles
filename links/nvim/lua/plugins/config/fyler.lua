@@ -54,8 +54,7 @@ fyler.setup({
   -- Optional feature modules, keyed by name. Each takes an `enabled` boolean.
   extensions = {
     -- Per-entry git status icons, propagated up to parent directories.
-    -- `inline = false` right-aligns them instead of placing them by the name.
-    git = { enabled = true, inline = false },
+    git = { enabled = true },
     -- Delete to the XDG trash (~/.local/share/Trash) rather than unlinking.
     trash = { enabled = true },
     -- Watch the filesystem and refresh when files change outside Neovim.
@@ -86,6 +85,9 @@ fyler.setup({
   hooks = {},
 
   ui = {
+    -- Align status icons at the right edge of the sidebar.
+    decorations = { area = "column_end" },
+
     -- Draw a vertical guide at each indent level. Boolean.
     indent_guides = true,
 
