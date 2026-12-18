@@ -2,6 +2,12 @@
 local fyler = require("fyler")
 local Snacks = require("snacks")
 
+-- Fyler replaces directory buffers before the built-in browser can read them.
+vim.g.loaded_nvim_dir_plugin = 1
+
+-- Load netrw before Fyler clears its FileExplorer autocommands during setup.
+vim.cmd.packadd("netrw")
+
 fyler.setup({
   -- Window style. One of "floating", "replace", "split_above",
   -- "split_above_all", "split_below", "split_below_all", "split_left",
@@ -26,8 +32,7 @@ fyler.setup({
   -- cwd on close.
   follow_root_dir = false,
 
-  -- Delete netrw's FileExplorer autocmds and open fyler for directory
-  -- buffers, so `nvim .`, `:e src/` and `:Ex` all land in fyler.
+  -- Open directories in Fyler for `nvim .` and `:e src/`. `:Ex` uses netrw.
   use_as_default_explorer = true,
 
   -- Skip the write-confirmation dialog for "simple" mutations, defined as
