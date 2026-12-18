@@ -40,6 +40,27 @@ local focus_ui_ignore = {
   opencode_footer = true,
 }
 
+local winbar = [[%<%{%v:lua.require'core.winbar'()%}%*]]
+local function update_winbar()
+  local current = vim.wo.winbar
+  if current ~= "" and current ~= winbar then
+    return
+  end
+  local show = vim.bo.buftype == "" and not focus_ui_ignore[vim.bo.filetype] and vim.fn.win_gettype() == ""
+  vim.opt_local.winbar = show and winbar or ""
+end
+
+local winbar_group = vim.api.nvim_create_augroup("file-winbar", { clear = true })
+vim.api.nvim_create_autocmd({ "BufWinEnter", "WinEnter", "FileType" }, {
+  group = winbar_group,
+  callback = update_winbar,
+})
+vim.api.nvim_create_autocmd("OptionSet", {
+  group = winbar_group,
+  pattern = "buftype",
+  callback = update_winbar,
+})
+
 vim.api.nvim_create_autocmd({ "BufLeave", "WinLeave", "FocusLost" }, {
   desc = "Hide focused-only UI when window loses focus",
   group = groups.focus_leave,

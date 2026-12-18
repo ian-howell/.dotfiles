@@ -24,6 +24,10 @@ function M.highlights()
   local light = vim.o.background == "light"
   local colors = require("tokyonight.colors").setup({ style = light and "day" or "moon" })
   vim.api.nvim_set_hl(0, "ActiveWindow", { link = "Normal" })
+  vim.api.nvim_set_hl(0, "WinBarPath", { fg = light and "#737373" or "#969696", bg = colors.bg_dark })
+  vim.api.nvim_set_hl(0, "WinBarPathActive", { fg = colors.orange, bg = colors.bg_highlight, bold = true })
+  vim.api.nvim_set_hl(0, "WinBarPathStart", { fg = colors.bg_dark, bg = colors.bg_highlight })
+  vim.api.nvim_set_hl(0, "WinBarPathEnd", { fg = colors.bg_highlight, bg = colors.bg_dark })
   vim.api.nvim_set_hl(0, "InactiveWindow", { fg = colors.fg, bg = light and colors.bg_dark or "#1a1b26" })
   vim.api.nvim_set_hl(
     0,

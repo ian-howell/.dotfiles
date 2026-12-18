@@ -56,6 +56,6 @@ vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter", "FocusGained" }, {
     if groups.focus_ui_ignore[vim.bo.filetype] then
       return
     end
-    vim.opt_local.winhighlight = "Normal:ActiveWindow,NormalNC:InactiveWindow"
+    vim.opt_local.winhighlight = "Normal:ActiveWindow,NormalNC:InactiveWindow,WinBarPath:WinBarPathActive"
   end,
 })
