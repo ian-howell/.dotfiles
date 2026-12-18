@@ -97,7 +97,14 @@ vim.opt.winblend = 0
 
 -- Wrap text at 100 characters
 vim.opt.textwidth = 100
+
 vim.opt.laststatus = 3
+-- Skip the SSH hostname and keep the built-in statusline from the filename onward.
+local statusline = vim.go.statusline
+local filename = statusline:find("%<%f", 1, true)
+if filename and statusline:find("%#StatusLineRemote#", 1, true) then
+  vim.go.statusline = statusline:sub(filename)
+end
 
 vim.opt.tabstop = 4
 -- 0 makes each indent level one tabstop wide
