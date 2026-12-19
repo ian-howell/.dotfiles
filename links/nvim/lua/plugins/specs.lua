@@ -64,6 +64,11 @@ return {
     name = "nvim-treesitter",
   },
   {
+    src = "https://github.com/ian-howell/crease.nvim",
+    name = "crease",
+    version = "ianhowell/fix-fold-state",
+  },
+  {
     src = "https://github.com/ian-howell/ripple-on-save.nvim",
     name = "ripple-on-save",
   },

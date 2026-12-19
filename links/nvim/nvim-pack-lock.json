@@ -17,6 +17,11 @@
       "rev": "3547efbff9adeecbd9d431c0a2a8707b7f6a4131",
       "src": "https://github.com/zbirenbaum/copilot.lua"
     },
+    "crease": {
+      "rev": "f123f8bf811ceabb60864edb4d426cf760c0abae",
+      "src": "https://github.com/ian-howell/crease.nvim",
+      "version": "'ianhowell/fix-fold-state'"
+    },
     "flash": {
       "rev": "5f0f270fdc7c5b0c21d903ee85b9cb06f2ac636a",
       "src": "https://github.com/folke/flash.nvim"
