@@ -2,14 +2,14 @@
   "$schema": "https://opencode.ai/config.json",
   "autoshare": false,
   "autoupdate": true,
-  "model": "github-copilot/gpt-6.3-astra",
+  "model": "github-copilot/claude-opus-5.6",
   "agents": {
-    "build": { "model": "github-copilot/gpt-6.3-astra#high" },
-    "explore": { "model": "github-copilot/gpt-6.3-astra#low" },
-    "general": { "model": "github-copilot/gpt-6.3-astra#medium" },
-    "critic": { "model": "github-copilot/gpt-6.3-astra#high" },
-    "devils-advocate": { "model": "github-copilot/gpt-6.3-astra#xhigh" },
-    "deep": { "model": "github-copilot/gpt-6.3-astra#xhigh" }
+    "build": { "model": "github-copilot/claude-opus-5.6#high" },
+    "explore": { "model": "github-copilot/claude-opus-5.6#low" },
+    "general": { "model": "github-copilot/claude-opus-5.6#medium" },
+    "critic": { "model": "github-copilot/claude-opus-5.6#high" },
+    "devils-advocate": { "model": "github-copilot/claude-opus-5.6#xhigh" },
+    "deep": { "model": "github-copilot/claude-opus-5.6#xhigh" }
   },
   "plugin": [],
   "permission": {
