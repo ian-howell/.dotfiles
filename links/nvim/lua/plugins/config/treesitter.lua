@@ -35,6 +35,7 @@ local ensure_installed = {
   "markdown_inline",
   "python",
   "query",
+  "tsx",
   "typescript",
   "typespec",
   "vim",

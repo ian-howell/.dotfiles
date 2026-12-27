@@ -100,7 +100,27 @@ vim.lsp.config("lua_ls", {
   },
 })
 
-vim.lsp.enable({ "gopls", "bashls", "lua_ls" })
+local tsgo_root = vim.lsp.config.tsgo.root_dir
+vim.lsp.config("tsgo", {
+  root_dir = function(buf, on_dir)
+    tsgo_root(buf, function(root)
+      local package = vim.fs.joinpath(root, "node_modules/typescript/package.json")
+      if vim.fn.filereadable(package) == 0 or vim.fn.executable(root .. "/node_modules/.bin/tsc") == 0 then
+        return
+      end
+      local ok, ts = pcall(vim.json.decode, table.concat(vim.fn.readfile(package), "\n"))
+      if ok and vim.version.ge(ts.version, "7.0.0") then
+        on_dir(root)
+      end
+    end)
+  end,
+  cmd = function(dispatchers, config)
+    local tsc = vim.fs.joinpath(config.root_dir, "node_modules/.bin/tsc")
+    return vim.lsp.rpc.start({ tsc, "--lsp", "--stdio" }, dispatchers)
+  end,
+})
+
+vim.lsp.enable({ "gopls", "bashls", "lua_ls", "tsgo" })
 
 vim.api.nvim_create_autocmd("LspAttach", {
   desc = "LSP keymaps",
