@@ -1,0 +1,274 @@
+#!/usr/bin/env -S nvim -l
+-- Open a review from outside Neovim, or go back to it in the Neovim that already has it.
+-- The reviews themselves are handled by links/nvim/lua/review.
+
+local USAGE = [=[
+Usage:
+  nvim-review open --repo DIR --base REV --head REV [--id ID] [--session NAME [--window NAME]] [-- NVIM_ARG...]
+  nvim-review resume --id ID
+
+Shows the diff between two commits as a review. If a Neovim already has the review, that Neovim
+shows it, and tmux switches to its pane. No other running Neovim is touched.
+
+open     Starts Neovim when none has the review: in a new window of tmux session NAME, which is
+         created if needed, or in this terminal without --session. NVIM_ARGs go to that Neovim.
+resume   Only goes back to a review that a Neovim already has.
+
+--id identifies the review when its commits change. It defaults to the repo and commits.
+
+Except when Neovim ran in this terminal, prints one JSON object with action, session, window_id,
+pane, pid and focused. focused is false when no tmux client could be switched to the pane; stderr
+says why.
+
+Exit codes:
+  0  done; without --session, open exits like the Neovim it ran
+  2  bad arguments, repo or commits
+  3  the Neovim that has the review does not respond
+  4  Neovim could not be started, or exited while starting
+  5  resume: no Neovim has the review
+]=]
+
+local TIMEOUT_MS = 3000
+local START_TIMEOUT_MS = 5000
+
+local links = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(vim.uv.fs_realpath(arg[0]))))
+vim.opt.runtimepath:prepend(links .. "/nvim")
+local review = require("review")
+
+local function warn(msg)
+  io.stderr:write("nvim-review: " .. msg .. "\n")
+end
+
+local function fail(code, msg)
+  warn(msg)
+  os.exit(code)
+end
+
+local function parse_args()
+  local command = arg[1]
+  if command == "-h" or command == "--help" then
+    io.stdout:write(USAGE)
+    os.exit(0)
+  end
+  local allowed = ({
+    open = { repo = true, base = true, head = true, id = true, session = true, window = true },
+    resume = { id = true },
+  })[command]
+  if not allowed then
+    fail(2, "expected open or resume; see --help")
+  end
+  local opts, nvim_args, i = {}, {}, 2
+  while arg[i] do
+    if arg[i] == "--" and command == "open" then
+      nvim_args = vim.list_slice(arg, i + 1)
+      break
+    end
+    local name = arg[i]:match("^%-%-(%w+)$")
+    if not allowed[name] then
+      fail(2, "unknown argument " .. arg[i])
+    elseif (arg[i + 1] or "") == "" then
+      fail(2, arg[i] .. " needs a value")
+    end
+    opts[name], i = arg[i + 1], i + 2
+  end
+  return command, opts, nvim_args
+end
+
+--- Ask the Neovim that has the review to show it. Returns nil when there is none.
+local function ask_owner(spec)
+  local connected, channel = pcall(review.connect, spec.id)
+  if not connected then
+    fail(3, channel)
+  elseif not channel then
+    return nil
+  end
+  vim.fn.chanclose(channel)
+
+  local lua = "vim.json.encode({ require('review').serve(vim.json.decode(_A)), require('review').status() })"
+  local expr = ("luaeval(%s, %s)"):format(vim.fn.string(lua), vim.fn.string(vim.json.encode(spec)))
+  local cmd = { "nvim", "--headless", "--server", review.socket(spec.id), "--remote-expr", expr }
+  local res
+  vim.system(cmd, { text = true, detach = true }, function(out)
+    res = out
+  end)
+  if not vim.wait(TIMEOUT_MS, function()
+    return res ~= nil
+  end, 5) then
+    -- The request is left running, so that Neovim shows the review once it has got its key.
+    fail(3, "the Vim that has this review does not respond; it may be waiting for a key")
+  elseif res.code ~= 0 then
+    fail(3, vim.trim(res.stderr))
+  end
+  return unpack(vim.json.decode(res.stdout))
+end
+
+local function socket_of(tmux_env)
+  return tmux_env and tmux_env:match("^[^,]+")
+end
+
+--- Run tmux on the server listening on `socket`, or on the default server.
+local function tmux(socket, ...)
+  local cmd = { "tmux" }
+  if socket then
+    vim.list_extend(cmd, { "-S", socket })
+  end
+  local ok, res = pcall(function(...)
+    return vim.system(vim.list_extend(cmd, { ... }), { text = true }):wait()
+  end, ...)
+  if not ok then
+    return nil, tostring(res)
+  end
+  return res.code == 0 and vim.trim(res.stdout) or nil, vim.trim(res.stderr)
+end
+
+local function run_in_terminal(cmd, cwd)
+  local exit_code
+  local handle, err = vim.uv.spawn(
+    cmd[1],
+    { args = vim.list_slice(cmd, 2), cwd = cwd, stdio = { 0, 1, 2 } },
+    function(code)
+      exit_code = code
+    end
+  )
+  if not handle then
+    return nil, err
+  end
+  while not exit_code do
+    vim.uv.run("once")
+  end
+  return exit_code
+end
+
+local function in_terminal()
+  return vim.uv.guess_handle(0) == "tty" and vim.uv.guess_handle(1) == "tty"
+end
+
+--- Print where the review is, and switch the user's tmux client to it.
+local function finish(action, pid, pane, socket)
+  local result = { action = action, pid = pid, pane = pane, focused = false }
+  local problem
+  if not pane then
+    problem = "it is in a Vim outside tmux, pid " .. pid
+  else
+    local where
+    where, problem = tmux(socket, "display-message", "-p", "-t", pane, "#{window_id} #{session_name}")
+    if where then
+      result.window_id, result.session = where:match("^(%S+) (.*)$")
+      tmux(socket, "select-window", "-t", pane)
+      tmux(socket, "select-pane", "-t", pane)
+      if not vim.env.TMUX or socket_of(vim.env.TMUX) ~= socket then
+        problem = "it is in tmux session " .. result.session
+      else
+        where, problem = tmux(socket, "switch-client", "-t", pane)
+        result.focused = where ~= nil
+      end
+    end
+  end
+  if not result.focused then
+    warn("the review is open, but not in front of you: " .. problem)
+  end
+  io.stdout:write(vim.json.encode(result) .. "\n")
+  os.exit(0)
+end
+
+local function shell_quote(word)
+  return "'" .. word:gsub("'", "'\\''") .. "'"
+end
+
+--- Wait until the new Neovim in `pane` has the review. Fails with what it printed if it exits first,
+--- and gives up quietly when it takes long, because it may be waiting for the user.
+local function wait_for_start(id, pane, socket)
+  -- Keeps the output of a Neovim that exits.
+  tmux(socket, "set-option", "-p", "-t", pane, "remain-on-exit", "on")
+  local dead
+  vim.wait(START_TIMEOUT_MS, function()
+    dead = tmux(socket, "display-message", "-p", "-t", pane, "#{pane_dead} #{pane_dead_status}#{pane_dead_signal}")
+    return not dead or dead:sub(1, 1) ~= "0" or vim.uv.fs_stat(review.socket(id)) ~= nil
+  end, 50)
+  if dead and dead:sub(1, 1) == "0" then
+    tmux(socket, "set-option", "-p", "-u", "-t", pane, "remain-on-exit")
+    return
+  end
+  local output = tmux(socket, "capture-pane", "-p", "-J", "-S", "-", "-t", pane) or ""
+  local lines = vim.tbl_filter(function(line)
+    return line ~= "" and not line:find("^Pane is dead")
+  end, vim.split(output, "%s*\n"))
+  tmux(socket, "kill-pane", "-t", pane)
+  local said = table.concat(vim.list_slice(lines, math.max(1, #lines - 4)), " / ")
+  local status = dead and dead:sub(3) or "unknown"
+  fail(4, ("Neovim exited while starting (status %s): %s"):format(status, said ~= "" and said or "it printed nothing"))
+end
+
+--- Close what is left of a Neovim that exited with an error in an earlier window of this name.
+local function close_dead_panes(session, window, socket)
+  local format = "#{pane_dead} #{pane_id} #{window_name}"
+  for line in vim.gsplit(tmux(socket, "list-panes", "-s", "-t", session, "-F", format) or "", "\n") do
+    local pane, name = line:match("^1 (%S+) (.*)$")
+    if name == window then
+      tmux(socket, "kill-pane", "-t", pane)
+    end
+  end
+end
+
+local function start(spec, opts, nvim_args)
+  local nvim = { "nvim" }
+  vim.list_extend(nvim, nvim_args)
+  nvim[#nvim + 1] = ("+lua require('review').show(vim.json.decode(%q))"):format(vim.json.encode(spec))
+  if not opts.session then
+    if not in_terminal() then
+      fail(4, "starting Neovim needs a terminal or --session")
+    end
+    local code, err = run_in_terminal(nvim, spec.repo)
+    if not code then
+      fail(4, err)
+    end
+    os.exit(code)
+  end
+
+  -- A login shell gives Neovim the same environment as one started by hand. The command is a single
+  -- string because the shell's startup files would see separate words as their own arguments.
+  local command = "exec " .. table.concat(vim.tbl_map(shell_quote, nvim), " ")
+  local cmd = { vim.env.SHELL or "/bin/sh", "-lic", command }
+  local window = opts.window or "review"
+  local socket, target = socket_of(vim.env.TMUX), "=" .. opts.session
+  local new = tmux(socket, "has-session", "-t", target) and { "new-window", "-t", target .. ":" }
+    or { "new-session", "-s", opts.session }
+  vim.list_extend(new, { "-d", "-P", "-F", "#{pane_id} #{pane_pid}", "-n", window, "-c", spec.repo })
+  local out, err = tmux(socket, unpack(vim.list_extend(new, cmd)))
+  if not out then
+    fail(4, err)
+  end
+  local pane, pid = out:match("^(%S+) (%d+)$")
+  wait_for_start(spec.id, pane, socket)
+  close_dead_panes(target, window, socket)
+  finish("started", tonumber(pid), pane, socket)
+end
+
+local command, opts, nvim_args = parse_args()
+local spec = { id = opts.id }
+if command == "resume" then
+  if not opts.id then
+    fail(2, "resume needs --id")
+  end
+else
+  local wanted = { id = opts.id, repo = opts.repo, base = opts.base, head = opts.head }
+  local found, code, err = review.check(wanted)
+  -- Neovim says so itself when there is nothing to show.
+  if not found and code ~= "empty" then
+    fail(2, err)
+  end
+  spec = found or wanted
+end
+
+local result, status = nil, nil
+if spec.id then
+  result, status = ask_owner(spec)
+end
+if result and result.ok then
+  finish(result.action, status.pid, status.pane, socket_of(status.tmux))
+elseif result then
+  fail(2, result.error)
+elseif command == "resume" then
+  fail(5, "no Vim has this review")
+end
+start(spec, opts, nvim_args)

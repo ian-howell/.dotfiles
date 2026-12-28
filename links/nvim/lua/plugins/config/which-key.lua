@@ -47,6 +47,7 @@ which_key.setup({
     { "<leader>mp", group = "preview" },
     { "<leader>o", group = "opencode", mode = { "n", "x" } },
     { "<leader>q", group = "quickfix" },
+    { "<leader>r", group = "review", mode = { "n", "v" } },
     { "<leader>u", group = "ui" },
     { "<leader>y", group = "yank" },
   },
