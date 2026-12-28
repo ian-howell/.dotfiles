@@ -66,7 +66,8 @@ if [[ "$mode" == delete ]]; then
   # the branch-derived name to identify the session we are about to destroy.
   if command -v tmux >/dev/null; then
     sessions_load
-    session_name "${repo_name}⋅󰘬⋅${branch}"
+    checkout_session_name "$repo_name" "$branch"
+    session_name "$REPLY"
     if session_find "worktree:$worktree_dir" "$REPLY" "$worktree_dir"; then
       tmux kill-session -t "$REPLY"
     fi
@@ -92,5 +93,5 @@ if [[ -z "$worktree_dir" ]]; then
   fi
 fi
 worktree_dir=$(readlink -f -- "$worktree_dir")
-session="${repo_name}⋅󰘬⋅${branch:-detached}"
-exec "$script_dir/tmux-switch" "$session" --dir "$worktree_dir" --identity "worktree:$worktree_dir"
+checkout_session_name "$repo_name" "$branch"
+exec "$script_dir/tmux-switch" "$REPLY" --dir "$worktree_dir" --identity "worktree:$worktree_dir"

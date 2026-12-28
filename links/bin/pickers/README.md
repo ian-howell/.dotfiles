@@ -24,6 +24,10 @@ Pickers look and behave like tmux's built-in session switcher (prefix C-s).
   picked (`~/.local/state/dotfiles/pickers/<picker>-history`) and when its session was
   last attached. Matches with equal scores keep that order; unused entries follow in
   discovery order.
+- `rp` and `wt` open the same session for a checkout, named `repo⋅󰘬⋅branch`
+  (`repo⋅󰘬⋅detached` without a branch). `rp` uses the directory name for entries that
+  are not working trees, such as a directory holding a bare repository. A session keeps
+  its name when the checkout switches branches.
 - `wt` lists the main worktree first, then linked worktrees. `Ctrl-X` removes a
   clean, merged linked worktree and its branch. Explicit
   `wt -d --force <branch>` permits discarding local changes and unmerged commits.
@@ -34,7 +38,7 @@ Pickers look and behave like tmux's built-in session switcher (prefix C-s).
 `lib/picker.sh` owns presentation and the floating pane's source context. `lib/sessions.sh` owns
 session lookup. Discovery keeps action IDs and paths separate from display labels.
 
-`tmux-switch` stores `@picker_identity` session metadata. Repository and worktree
+`tmux-switch` stores `@picker_identity` session metadata. Checkout
 identities use canonical paths; SSH identities use aliases. Friendly names stay
 short unless a collision requires a stable hash suffix. Legacy directory sessions
 are reused only when both name and canonical directory agree. Legacy SSH sessions

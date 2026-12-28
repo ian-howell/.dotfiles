@@ -6,6 +6,25 @@ script_dir=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
 source "$script_dir/lib/picker.sh"
 source "$script_dir/lib/sessions.sh"
 picker_require tmux git python3
+
+# Set REPLY to the name wt gives the checkout at PATH, or to the directory name
+# when PATH is not a working tree (for example, a directory holding a bare repository).
+repo_session_name() {
+  local path=$1 repo=$1 branch
+  local -a info
+  mapfile -t info < <(git -C "$path" rev-parse --path-format=absolute \
+    --show-toplevel --git-dir --git-common-dir 2>/dev/null)
+  if [[ "${info[0]:-}" != "$path" ]]; then
+    REPLY=${path##*/}
+    return
+  fi
+  # Linked worktrees are named after their main checkout.
+  [[ "${info[1]}" == "${info[2]}" ]] || repo=${info[2]%/*}
+  repo=${repo##*/}
+  branch=$(git -C "$path" symbolic-ref --quiet HEAD || true)
+  checkout_session_name "${repo#.}" "${branch#refs/heads/}"
+}
+
 picker_init
 picker_float "$@"
 repos=$(python3 "$script_dir/lib/discovery.py" repos "$script_dir/config/repo-roots.conf")
@@ -16,11 +35,16 @@ repos=$(python3 "$script_dir/lib/discovery.py" repos "$script_dir/config/repo-ro
 picker_history_load rp
 sessions_load
 rows=""
-while IFS=$'\t' read -r name path label; do
-  session_name "$name"
+while IFS=$'\t' read -r _ path label; do
   active=' '
   used=${PICKED_AT[$path]:-0}
-  if session_find "repo:$path" "$REPLY" "$path"; then
+  REPLY=""
+  # Naming a checkout runs git, so only do it where a session is open.
+  if [[ " ${SESSION_PATH[*]} " == *" $path "* ]]; then
+    repo_session_name "$path"
+    session_name "$REPLY"
+  fi
+  if session_find "worktree:$path" "$REPLY" "$path"; then
     active='●'
     ((SESSION_LAST_ATTACHED[$REPLY] <= used)) || used=${SESSION_LAST_ATTACHED[$REPLY]}
   fi
@@ -32,4 +56,5 @@ selected=$(picker_search --query="${1:-}" --tiebreak=index \
 [[ -n "$selected" ]] || exit 0
 path=${selected%%$'\t'*}
 picker_history_record rp "$path"
-exec "$script_dir/tmux-switch" "${path##*/}" --dir "$path" --identity "repo:$path"
+repo_session_name "$path"
+exec "$script_dir/tmux-switch" "$REPLY" --dir "$path" --identity "worktree:$path"

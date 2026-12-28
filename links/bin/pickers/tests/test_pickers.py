@@ -374,8 +374,46 @@ sleep 30
         self.env["TEST_SELECT"] = "team-b"
         self.run_cmd([BUNDLE / "rp"])
         identities = self.tmux("list-sessions", "-F", "#{@picker_identity}")
-        self.assertIn(f"repo:{source}/team-a/api", identities)
-        self.assertIn(f"repo:{source}/team-b/api", identities)
+        self.assertIn(f"worktree:{source}/team-a/api", identities)
+        self.assertIn(f"worktree:{source}/team-b/api", identities)
+
+    def test_repository_picker_shares_worktree_sessions(self):
+        repo = self.git_repo()
+        worktree = self.root / "linked"
+        self.run_cmd(["git", "-C", repo, "worktree", "add", "-b", "feature/x", worktree])
+        self.env["RP_SRC_ROOTS"] = str(self.root)
+
+        def sessions():
+            return self.tmux("list-sessions", "-F", "#{session_name}\t#{@picker_identity}").splitlines()
+
+        for branch, path in (("main", repo), ("feature/x", worktree)):
+            self.env["TEST_SELECT"] = f"{path}\t"
+            self.run_cmd([BIN / "rp"])
+            opened = sessions()
+            self.assertIn(f"{repo.name}⋅󰘬⋅{branch}\tworktree:{path}", opened)
+            self.run_cmd([BIN / "wt", branch], cwd=repo)
+            self.assertEqual(sessions(), opened)
+
+        self.run_cmd(["git", "-C", repo, "switch", "-c", "other"])
+        self.env["TEST_SELECT"] = f"{repo}\t"
+        self.run_cmd([BIN / "rp"])
+        self.run_cmd([BIN / "wt", "other"], cwd=repo)
+        self.assertEqual(sessions(), opened)
+
+    def test_repository_picker_names_checkouts_without_a_branch(self):
+        repo = self.git_repo()
+        self.run_cmd(["git", "-C", repo, "switch", "--detach"])
+        bare = self.root / "bare"
+        self.run_cmd(["git", "clone", "--bare", repo, bare / ".bare"])
+        (bare / ".git").write_text("gitdir: ./.bare\n")
+        junk = repo / "junk"
+        (junk / ".git").mkdir(parents=True)
+        self.env["RP_SRC_ROOTS"] = str(self.root)
+        for path, name in ((repo, f"{repo.name}⋅󰘬⋅detached"), (bare, "bare"), (junk, "junk")):
+            self.env["TEST_SELECT"] = f"{path}\t"
+            self.run_cmd([BIN / "rp"])
+            self.assertIn(f"{name}\tworktree:{path}",
+                          self.tmux("list-sessions", "-F", "#{session_name}\t#{@picker_identity}").splitlines())
 
     def test_repository_picker_lists_recently_picked_first(self):
         source = self.home / "src"
@@ -389,8 +427,8 @@ sleep 30
         self.log.write_text("")
         self.run_cmd([BIN / "rp"])
         identities = self.tmux("list-sessions", "-F", "#{@picker_identity}").splitlines()
-        self.assertIn(f"repo:{source}/beta", identities)
-        self.assertNotIn(f"repo:{source}/alpha", identities)
+        self.assertIn(f"worktree:{source}/beta", identities)
+        self.assertNotIn(f"worktree:{source}/alpha", identities)
         history = (self.home / ".local/state/dotfiles/pickers/rp-history").read_text().splitlines()
         self.assertEqual([line.split("\t")[1] for line in history], [str(source / "gamma"), str(source / "beta")])
 

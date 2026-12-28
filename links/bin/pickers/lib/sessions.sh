@@ -30,6 +30,11 @@ session_name() {
   REPLY="${REPLY//:/_}"
 }
 
+# Set REPLY to the session name for a checkout of REPO on BRANCH.
+checkout_session_name() {
+  REPLY="$1⋅󰘬⋅${2:-detached}"
+}
+
 # Resolve metadata first; adopt a legacy path-based session only when both its
 # name and canonical directory match. An unrelated same-name session is never
 # accepted merely because it already exists.
