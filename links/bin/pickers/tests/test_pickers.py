@@ -177,8 +177,27 @@ if rows: print(next((row for row in rows if os.environ.get('TEST_SELECT', '') in
         self.run_cmd([BIN / "wt", "-d", "feature"], cwd=repo)
         self.assertFalse(worktree.exists())
         self.run_cmd(["git", "-C", repo, "worktree", "add", "--detach", worktree])
+        self.env["TEST_SELECT"] = "detached"
         self.run_cmd([BIN / "wt"], cwd=repo)
         self.assertIn(f"worktree:{worktree}", self.tmux("list-sessions", "-F", "#{@picker_identity}"))
+
+    def test_main_worktree_is_selectable_but_not_deletable(self):
+        repo = self.git_repo()
+        self.run_cmd(["git", "-C", repo, "branch", "-m", "trunk"])
+        worktree = self.root / "feature"
+        self.run_cmd(["git", "-C", repo, "worktree", "add", "-b", "feature", worktree])
+        rows = self.run_cmd([BIN / "wt", "-l"], cwd=worktree).stdout.splitlines()
+        self.assertEqual([row.split("\t")[:2] for row in rows],
+                         [[str(repo), "trunk"], [str(worktree), "feature"]])
+        for args in (["-d", "trunk"], ["-d", "--force", "trunk"]):
+            result = self.run_cmd([BIN / "wt", *args], cwd=worktree, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("refusing to delete the main worktree", result.stderr)
+        self.assertTrue((repo / "tracked").exists())
+        self.run_cmd(["git", "-C", repo, "rev-parse", "--verify", "refs/heads/trunk"])
+        self.env["TEST_SELECT"] = "trunk"
+        self.run_cmd([BIN / "wt"], cwd=worktree)
+        self.assertIn(f"worktree:{repo}", self.tmux("list-sessions", "-F", "#{@picker_identity}"))
 
     def test_worktree_cancel_is_success(self):
         repo = self.git_repo()

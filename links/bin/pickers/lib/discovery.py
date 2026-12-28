@@ -98,12 +98,12 @@ def ssh_hosts(configs=None):
     return [record(host) for host in sorted(hosts)]
 
 
-def worktrees(root):
+def worktrees():
     data = subprocess.check_output(["git", "worktree", "list", "--porcelain", "-z"])
     rows, entry = [], {}
     for item in os.fsdecode(data).split("\0"):
         if not item:
-            if entry and entry.get("worktree") != root and "bare" not in entry:
+            if entry and "bare" not in entry:
                 branch = entry.get("branch", "").removeprefix("refs/heads/")
                 label = branch or f"detached  — {entry['worktree']}"
                 if entry["worktree"] == os.getcwd():
@@ -126,7 +126,7 @@ if __name__ == "__main__":
         elif sys.argv[1] == "hosts":
             rows = ssh_hosts()
         elif sys.argv[1] == "worktrees":
-            rows = worktrees(sys.argv[2])
+            rows = worktrees()
         else:
             raise ValueError("unknown discovery command")
         if rows:

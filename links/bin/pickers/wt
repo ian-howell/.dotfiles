@@ -12,7 +12,7 @@ repo_name=${repo_root##*/}
 repo_name=${repo_name#.}
 mode=create force=0 branch="" worktree_dir=""
 case "${1:-}" in
-  -l) python3 "$script_dir/lib/discovery.py" worktrees "$repo_root"; exit ;;
+  -l) python3 "$script_dir/lib/discovery.py" worktrees; exit ;;
   -d)
     mode=delete; shift
     if [[ "${1:-}" == --force ]]; then force=1; shift; fi
@@ -21,7 +21,7 @@ case "${1:-}" in
   '')
     picker_require tmux
     picker_init
-    rows=$(python3 "$script_dir/lib/discovery.py" worktrees "$repo_root")
+    rows=$(python3 "$script_dir/lib/discovery.py" worktrees)
     [[ -n "$rows" ]] || { printf 'wt: no worktrees (use wt <branch> to create one)\n'; exit 0; }
     picker_float "$@"
     picker_command "$script_dir/wt"
@@ -40,7 +40,7 @@ esac
 if [[ -n "$branch" ]]; then
   git check-ref-format "refs/heads/$branch" >/dev/null || die "invalid branch: $branch"
   [[ "$branch" != -* ]] || die "invalid branch: $branch"
-  rows=$(python3 "$script_dir/lib/discovery.py" worktrees "$repo_root")
+  rows=$(python3 "$script_dir/lib/discovery.py" worktrees)
   while IFS= read -r row; do
     rest=${row#*$'\t'}
     if [[ "${rest%%$'\t'*}" == "$branch" ]]; then worktree_dir=${row%%$'\t'*}; break; fi
@@ -49,6 +49,7 @@ fi
 
 if [[ "$mode" == delete ]]; then
   [[ -n "$worktree_dir" ]] || die "no worktree for branch: $branch"
+  [[ "$worktree_dir" != "$repo_root" ]] || die "refusing to delete the main worktree: $branch"
   # Check merge safety before removing the directory. Git branch -d checks its
   # upstream when set, and HEAD otherwise; use that same basis here.
   if (( ! force )); then
