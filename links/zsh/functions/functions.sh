@@ -44,6 +44,17 @@ tmp() {
   cd "$(mktemp -d --suffix="$suffix")"
 }
 
+# Open a directory (default: the current one) in Windows Explorer
+explore() {
+  local dir="${1:-.}"
+  if [[ ! -d "$dir" ]]; then
+    printf "explore: not a directory: %s\n" "$dir" >&2
+    return 1
+  fi
+  # explorer.exe exits 1 even when the window opens
+  /mnt/c/Windows/explorer.exe "$(wslpath -w "$dir")" || true
+}
+
 # Like more, but side by side files
 smore() {
   pr -m -T -s\| -W"$COLUMNS" "$@" | less -R --quit-if-one-screen
