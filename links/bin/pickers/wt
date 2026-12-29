@@ -6,6 +6,10 @@ source "$script_dir/lib/picker.sh"
 source "$script_dir/lib/sessions.sh"
 picker_require git python3
 die() { printf 'wt: %s\n' "$*" >&2; exit 1; }
+# A pane moved in by tp keeps its old directory, so fall back to its session's.
+if [[ -n "${PICKER_SOURCE_PANE:-}" ]] && ! git rev-parse --git-dir >/dev/null 2>&1; then
+  cd -- "$(tmux display-message -p -t "$PICKER_SOURCE_PANE" '#{session_path}')"
+fi
 git_common_dir=$(git rev-parse --path-format=absolute --git-common-dir)
 repo_root=$(dirname "$git_common_dir")
 repo_name=${repo_root##*/}

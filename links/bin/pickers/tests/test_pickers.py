@@ -343,6 +343,14 @@ sleep 30
         self.tmux("run-shell", "-t", pane, "-c", "#{pane_current_path}", str(probe))
         self.assertIn(str(worktree), output.read_text())
 
+    def test_worktree_picker_uses_session_directory_for_pane_moved_from_elsewhere(self):
+        repo = self.git_repo()
+        self.tmux("new-session", "-d", "-s", "project", "-c", str(repo), "sleep", "120")
+        self.env["PICKER_SOURCE_PANE"] = self.tmux("display-message", "-p", "-t", "=keeper:", "#{pane_id}")
+        self.run_cmd([BIN / "tp", "project"])
+        self.run_cmd([BIN / "wt"], cwd=self.home)
+        self.assertIn(f"worktree:{repo}", self.tmux("list-sessions", "-F", "#{@picker_identity}"))
+
     def test_float_preserves_source_context_in_centred_pane(self):
         probe = self.root / "float-probe"
         output = self.root / "float.json"
