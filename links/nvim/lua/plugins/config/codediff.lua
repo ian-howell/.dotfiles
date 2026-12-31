@@ -21,7 +21,7 @@ local opts = {
     conflict_result_position = "bottom",
     conflict_result_height = 30,
     conflict_result_width_ratio = { 1, 1, 1 },
-    -- Never wrap hunk navigation (]h/[h). gitsigns.lua defers to CodeDiff in
+    -- Never wrap hunk navigation (]c/[c). gitsigns.lua defers to CodeDiff in
     -- the modified pane so this applies to both sides.
     cycle_next_hunk = false,
     cycle_next_file = false,
@@ -67,10 +67,8 @@ local opts = {
       quit = "q",
       toggle_explorer = "<leader>E",
       focus_explorer = "<leader>e",
-      next_hunk = "]h",
-      prev_hunk = "[h",
-      next_file = "]H",
-      prev_file = "[H",
+      next_file = "]e",
+      prev_file = "[e",
       diff_get = "do",
       diff_put = "dp",
       open_in_prev_tab = "gf",

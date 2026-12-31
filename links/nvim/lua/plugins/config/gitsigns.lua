@@ -77,27 +77,27 @@ gitsigns.setup({
     end
 
     -- CodeDiff's modified pane is the real file, so gitsigns attaches there and
-    -- these buffer-local maps would shadow CodeDiff's ]h/[h. Defer to CodeDiff
+    -- these buffer-local maps would shadow CodeDiff's ]c/[c. Defer to CodeDiff
     -- in its tabs so both panes navigate the same way and never wrap.
     local function in_codediff()
       return require("codediff.ui.lifecycle").get_session(vim.api.nvim_get_current_tabpage()) ~= nil
     end
 
-    map("n", "]h", function()
+    map("n", "]c", function()
       if in_codediff() then
         require("codediff").next_hunk()
       elseif vim.wo.diff then
-        vim.cmd.normal({ "]h", bang = true })
+        vim.cmd.normal({ vim.v.count1 .. "]c", bang = true })
       else
         gitsigns.nav_hunk("next")
       end
     end, { desc = "Jump to next git hunk" })
 
-    map("n", "[h", function()
+    map("n", "[c", function()
       if in_codediff() then
         require("codediff").prev_hunk()
       elseif vim.wo.diff then
-        vim.cmd.normal({ "[h", bang = true })
+        vim.cmd.normal({ vim.v.count1 .. "[c", bang = true })
       else
         gitsigns.nav_hunk("prev")
       end
