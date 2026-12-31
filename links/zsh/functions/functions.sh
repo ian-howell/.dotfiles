@@ -60,6 +60,16 @@ smore() {
   pr -m -T -s\| -W"$COLUMNS" "$@" | less -R --quit-if-one-screen
 }
 
+# Diff two files in CodeDiff, or anything else in Neovim's builtin diff mode
+vimdiff() {
+  # Crazy AI black magic...
+  if [[ $# -eq 2 && "$1" != [-+]* && "$2" != [-+]* && -f "$1" && -r "$1" && -f "$2" && -r "$2" ]]; then
+    nvim "$1" "$2" +'lua vim.cmd.CodeDiff({ args = { "--exit-on-close", "file", vim.fn.argv(0), vim.fn.argv(1) } })'
+  else
+    nvim -d "$@"
+  fi
+}
+
 # Takes a list of files/directories "foo", and creates copies called "foo.bak"
 bak() {
   for item in "$@"; do
