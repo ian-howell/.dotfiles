@@ -9,30 +9,23 @@ gui:
 # Keybindings. Changes to defaults are documented
 keybinding:
   universal:
-    quit: q
-    quit-alt1: <c-c>
+    quit: [q, <c-c>]
     return: <esc>
     quitWithoutChangingDirectory: Q
     togglePanel: <tab>
-    prevItem: <up>
-    nextItem: <down>
-    prevItem-alt: k
-    nextItem-alt: j
+    prevItem: [<up>, k]
+    nextItem: [<down>, j]
     prevPage: <c-u> # Changed from ,
     nextPage: <c-d> # Changed from .
     scrollLeft: H
     scrollRight: L
-    gotoTop: g # Changed from <
-    gotoBottom: G # Changed from >
+    gotoTop: [g, <home>] # Changed from <
+    gotoBottom: [G, <end>] # Changed from >
     toggleRangeSelect: v
     rangeSelectDown: <s-down>
     rangeSelectUp: <s-up>
-    prevBlock: <c-k> # Changed from left - this matches tmux and vim
-    nextBlock: <c-j> # Changed from right - this matches tmux and vim
-    prevBlock-alt: h
-    nextBlock-alt: l
-    nextBlock-alt2: <disabled> # Changed from <tab>
-    prevBlock-alt2: <disabled> # Changed from <backtab>
+    prevBlock: [<c-k>, h] # Changed from left - this matches tmux and vim
+    nextBlock: [<c-j>, l] # Changed from right - this matches tmux and vim
     jumpToBlock:
       - "1"
       - "2"
@@ -46,17 +39,13 @@ keybinding:
     select: <space>
     goInto: <enter>
     confirm: <enter>
-    confirmInEditor: <a-enter>
+    confirmInEditor: [<a-enter>, <ctrl+s>]
     remove: d
     new: "n"
     edit: e
     openFile: o
-    scrollUpMain: <pgup>
-    scrollDownMain: <pgdown>
-    scrollUpMain-alt1: <c-y> # Changed from K
-    scrollDownMain-alt1: <c-e> # Changed from J
-    scrollUpMain-alt2: <disabled> # Changed from <c-u>
-    scrollDownMain-alt2: <disabled> # Changed from <c-d>
+    scrollUpMain: [<pgup>, <c-y>]
+    scrollDownMain: [<pgdown>, <c-e>]
     executeShellCommand: ':'
     createRebaseOptionsMenu: m
     pushFiles: P
@@ -70,8 +59,7 @@ keybinding:
     undo: z
     redo: <c-z>
     filteringMenu: <c-s>
-    diffingMenu: W
-    diffingMenu-alt: <disabled> # Changed from <c-e>
+    diffingMenu: [W]
     copyToClipboard: <c-o>
     openRecentRepos: <c-r>
     submitEditorText: <enter>
