@@ -16,6 +16,9 @@
   (`pkill -f '[n]ame'`).
 - Docs and code comments describe what the code does now: no "does not" disclaimers,
   edge-case asides, references from code back to docs, or change history.
+- Prefer the simplest working option and minimal tools over feature-heavy ones.
+- For non-technical help, give exact click-paths, not vague pointers like "check your
+  accounts".
 - New GitHub repos Ian owns are private unless he says otherwise.
 - Draft external writes (PR comments, issue/work-item creation or edits, deleting cards or
   resources) and wait for Ian's approval before executing them.
