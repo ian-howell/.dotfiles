@@ -21,7 +21,19 @@ Host *
     ServerAliveCountMax 3
 
 Host mac
-  HostName 192.168.1.177
+  HostName 100.107.20.89
   User ian
   IdentityFile ~/.ssh/hermes-mac
   IdentitiesOnly yes
+
+Host galactic
+  HostName 100.75.91.29
+  User ian
+
+Host rocky
+  HostName 100.116.69.56
+  User ian
+
+Host sugar
+  HostName 100.105.175.94
+  User ian
