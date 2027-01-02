@@ -100,6 +100,8 @@ alias grpe='grep'
 #===[ tmux
 # force tmux to use 256 colors (to make vim pretty)
 alias tmux="tmux -2"
+# Jump to the main session, like prefix + Enter
+alias main="tmux-switch main -- opencode"
 
 #===[ valgrind
 alias valrgind=valgrind
