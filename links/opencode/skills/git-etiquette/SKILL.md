@@ -34,7 +34,7 @@ one, and a request authorizes only that outcome and the smallest chain of prereq
 | Push | Commit if needed, rebase onto the base, and push. |
 | Create or open a PR | Create a branch and worktree if needed, commit, rebase onto the base, push, and create a draft PR. |
 | Publish a PR | Mark the PR ready for review. |
-| Merge or complete a PR | Merge that PR. Branch, worktree and issue cleanup need their own request. |
+| Merge or complete a PR | Merge that PR, then offer cleanup. Deleting the branch or worktree and closing issues need their own request. |
 
 Finishing edits never implies a commit: after "lgtm", "good" or "yes, make the changes", ask one
 short question ("Commit and push?") rather than explaining that you only commit on request.
@@ -134,6 +134,25 @@ Add reviewers only when Ian asks or the repository's instructions require specif
 Before stating a PR's state (draft, votes, checks), re-read it from the host: Ian publishes and
 changes PRs himself, so state remembered from creation is often stale.
 
+## Cleanup reminders
+
+A branch or worktree is done when its PR is merged or abandoned, or when Ian says the work is
+finished or dropped. Remind him to delete it:
+
+- After merging a PR, or on learning that one was merged or abandoned.
+- When the worktree check in "Before you start" turns up finished `ianhowell/` branches.
+
+Read the PR state from the host. `git branch --merged` misses squash merges, and a branch with no
+PR may be unstarted work, so age alone never makes it done.
+
+Put the reminder at the end of the report, once per session, naming each branch and worktree, why
+it is done, and any uncommitted or unpushed work:
+
+> `ianhowell/improve-startup` merged in #42 and its worktree is clean. Delete the worktree and
+> branch?
+
+Delete only after Ian says yes, following [Removing a worktree](#removing-a-worktree).
+
 ## Report
 
 After an authorized git or PR workflow, report what applies:
@@ -165,8 +184,9 @@ Uncommitted and untracked work in a worktree has no git copy; removal destroys i
 3. When pulling selected files over, port them as one change and finish the port, including
    renames, before removal.
 4. Run `wt -d --force <branch>` from the repository, then confirm with `git worktree list`. It
-   also deletes the local branch, so the branch's commits must be on a remote first. It also
-   closes the worktree's tmux session, so stop and ask when that is the session your pane is in
+   also deletes the local branch, so first confirm that its commits are on a remote or that its
+   tip matches the head commit of the merged PR. It also closes the worktree's tmux session, so
+   stop and ask when that is the session your pane is in
    (`tmux display -p -t "$TMUX_PANE" '#S'`).
 
 ### Clearing gitignored files
