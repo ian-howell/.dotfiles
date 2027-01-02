@@ -46,6 +46,21 @@ package manager.
 Neovim module loading: use `require("module")` directly for both plugins and local modules. Do not
 silence or wrap errors from `require` calls; missing modules should fail loudly.
 
+Before changing a custom Neovim override, such as a wrapped plugin function or keymap, run
+`git log -p -- <file>`. The commit message explains why it exists. Ask before removing one.
+
+Test Neovim changes headlessly by calling the mapping's callback and printing the result:
+
+```sh
+timeout 20 nvim --headless file.txt +'lua vim.defer_fn(function()
+  vim.fn.maparg(vim.g.mapleader .. "e", "n", false, true).callback()
+  vim.defer_fn(function()
+    io.stderr:write("RES " .. vim.bo.filetype .. "\n")
+    vim.cmd("qa!")
+  end, 800)
+end, 500)' 2>&1 | grep RES
+```
+
 When adding scripts to `links/bin`, ensure they are executable (e.g., `chmod +x`).
 
 When a `links/bin` script needs sibling data or config files, put the script and its
